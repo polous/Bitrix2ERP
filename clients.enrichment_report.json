@@ -1,0 +1,23 @@
+{
+  "total": 1053,
+  "processed": 1053,
+  "withInn": 846,
+  "okvedFound": 843,
+  "activityDefined": 1053,
+  "errors": 0,
+  "byActivity": {
+    "Логистика": 7,
+    "Оптовик": 445,
+    "Дистрибьютор": 36,
+    "Розница / ИП": 196,
+    "Производитель": 125,
+    "HoReCa": 31,
+    "Региональная сеть": 205,
+    "Федеральная сеть": 8
+  },
+  "byOkvedStatus": {
+    "found": 843,
+    "not_applicable_no_russian_identifier": 207,
+    "not_applicable_physical_person_not_entrepreneur": 3
+  }
+}
