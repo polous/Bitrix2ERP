@@ -13,6 +13,17 @@ __pycache__/
 tools/.cache/
 tools/*.log
 tools/*.err.log
+outputs/
+work/
+client_flow/input/*
+client_flow/output/*
+!client_flow/input/.gitkeep
+!client_flow/output/.gitkeep
+clients.actual*.json
+clients_actual*.json
+clients.enriched.json.bak-*
+okved_distribution.*
+*.xlsx
 
 # IDE/user files
 .vs/

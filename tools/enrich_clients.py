@@ -1,4 +1,4 @@
-import argparse
+﻿import argparse
 import csv
 import json
 import random
@@ -10,7 +10,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from pypdf import PdfReader
+try:
+    from pypdf import PdfReader
+except ImportError:
+    PdfReader = None
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +118,8 @@ def download_extract_pdf(row_token):
 
 
 def extract_text_from_pdf(pdf_path):
+    if PdfReader is None:
+        raise RuntimeError("pypdf is required for FNS PDF extraction; install it or run without --enable-nalog")
     reader = PdfReader(str(pdf_path))
     parts = []
     for page in reader.pages:
@@ -433,15 +438,18 @@ def enrich_one(client, cache_dir, delay, offline=False, fast_fail_rate_limit=Fal
                 result.update(cached)
                 return result
 
-        okved_code, okved_name, source = fetch_saby(client, cache_dir, fast_fail_rate_limit)
-        if not okved_code:
-            okved_code, okved_name, source = fetch_tbank(client, cache_dir, fast_fail_rate_limit)
-        if not okved_code:
-            okved_code, okved_name, source = fetch_tochka(client, cache_dir, fast_fail_rate_limit)
-        if not okved_code:
-            okved_code, okved_name, source = fetch_companium(client, cache_dir, fast_fail_rate_limit)
-        if not okved_code:
-            okved_code, okved_name, source = fetch_checko(client, cache_dir, fast_fail_rate_limit)
+        okved_code = ""
+        okved_name = ""
+        source = ""
+        source_errors = []
+        for fetcher in (fetch_saby, fetch_tbank, fetch_tochka, fetch_companium, fetch_checko):
+            try:
+                okved_code, okved_name, source = fetcher(client, cache_dir, fast_fail_rate_limit)
+            except Exception as exc:
+                source_errors.append(f"{fetcher.__name__}: {exc}")
+                continue
+            if okved_code:
+                break
         if okved_code:
             activity, confidence = classify_activity(client, okved_code, okved_name)
             result.update({
@@ -484,7 +492,7 @@ def enrich_one(client, cache_dir, delay, offline=False, fast_fail_rate_limit=Fal
             "activityType": activity,
             "activityConfidence": confidence,
             "okvedStatus": "not_found",
-            "error": "okved_not_found",
+            "error": "; ".join(source_errors) if source_errors else "okved_not_found",
         })
         cache_json.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         time.sleep(delay)
@@ -523,7 +531,7 @@ def cache_has_terminal_okved_status(cache_dir, inn):
     try:
         cached = json.loads(cache_json.read_text(encoding="utf-8"))
         status = cached.get("okvedStatus") or ""
-        return status.startswith("not_applicable") or status in {"not_found_verified"}
+        return status.startswith("not_applicable") or status in {"not_found", "not_found_verified"}
     except Exception:
         return False
 
