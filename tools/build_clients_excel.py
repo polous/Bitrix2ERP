@@ -31,6 +31,7 @@ CLIENT_COLUMNS = [
     ("Регион", "region"),
     ("Адрес", "address"),
     ("Контур", "businessContour"),
+    ("Контур: выручка / заказы", "businessContourStats"),
     ("Менеджер", "manager"),
     ("Дата последнего заказа", "lastOrderDate"),
     ("Товары", "products"),
@@ -51,6 +52,7 @@ WIDTHS = {
     "Регион": 24,
     "Адрес": 44,
     "Контур": 20,
+    "Контур: выручка / заказы": 28,
     "Менеджер": 22,
     "Дата последнего заказа": 20,
     "Товары": 52,
@@ -83,6 +85,22 @@ def contours_text(client):
     return str(client.get("businessContour") or "").strip()
 
 
+def contour_stats_text(value):
+    if not isinstance(value, list):
+        return ""
+    parts = []
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        contour = str(item.get("contour") or "").strip()
+        if not contour:
+            continue
+        revenue = float(item.get("revenue") or 0)
+        order_count = int(item.get("orderCount") or 0)
+        parts.append(f"{contour}: {revenue:,.2f}; заказов: {order_count}".replace(",", " "))
+    return " | ".join(parts)
+
+
 def parse_date(value):
     if not value:
         return None
@@ -100,6 +118,8 @@ def client_row(client):
             value = "Новый" if client.get("isNewInLastUpdate") else ""
         elif field == "businessContour":
             value = contours_text(client)
+        elif field == "businessContourStats":
+            value = contour_stats_text(client.get("businessContourStats"))
         else:
             value = client.get(field)
         if field in {"inn", "ogrn", "okved"}:

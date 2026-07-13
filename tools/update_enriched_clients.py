@@ -42,6 +42,7 @@ AUTHORITATIVE_FIELDS = {
     "lastOrderDate",
     "businessContour",
     "businessContours",
+    "businessContourStats",
     "products",
     "revenue",
     "kg",
